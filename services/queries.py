@@ -8,6 +8,24 @@ import pandas as pd
 import pandas as pd
 from services.supabase_client import get_supabase
 
+def get_pl_cotas(data_referencia = None):
+    supabase = get_supabase()
+
+    query = (
+        supabase
+        .schema("exclusivos")
+        .table("db_pl_fundos")
+        .select("*")
+    )
+
+    if data_referencia:
+        query = query.eq("data_referencia", data_referencia)
+
+    response = query.execute()
+
+    return pd.DataFrame(response.data)
+
+
 def get_exposicao_ativo(data_referencia = None):
     supabase = get_supabase()
 
