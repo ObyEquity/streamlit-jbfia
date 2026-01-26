@@ -74,13 +74,14 @@ st.dataframe(
 )
 
 exp = get_exposicao_ativo(data_ref)
-exp['exposure'], exp['exposure_net'] = exp['exposure']*100, exp['exposure_net']*100
+cols_num = exp.select_dtypes(include="number").columns
+exp[cols_num] = exp[cols_num] * 100
 
 df_view_ativos = (
     exp
     .copy()
     .drop(columns="data_referencia")
-    .loc[:, ["ativo_par", "subsetor", "exposure_net", "exposure"]]
+    .loc[:, ["ativo_par", "subsetor", "exposure_net", "exposure_cash_net", "exposure_opcao","exposure", "beta_ajustado"]]
     .sort_values("exposure_net", ascending=False)
 )
 
@@ -89,7 +90,10 @@ df_setor = (
         .groupby("subsetor", as_index=False)
         .agg({
             "exposure_net": "sum",
-            "exposure": "sum"
+            "exposure_cash_net": "sum",
+            "exposure_opcao": "sum",
+            "exposure": "sum",
+            "beta_ajustado": "sum"
         })
         .sort_values("exposure_net", ascending=False)
 )
@@ -106,8 +110,20 @@ st.dataframe(
             "Exposição Net",
             format="%.1f%%"
         ),
+        "exposure_cash_net": st.column_config.NumberColumn(
+            "Cash",
+            format="%.1f%%"
+        ),
+        "exposure_opcao": st.column_config.NumberColumn(
+            "Opção",
+            format="%.1f%%"
+        ),
         "exposure": st.column_config.NumberColumn(
             "Exposição",
+            format="%.1f%%"
+        ),
+        "beta_ajustado": st.column_config.NumberColumn(
+            "Beta",
             format="%.1f%%"
         ),
     }
@@ -124,8 +140,20 @@ st.dataframe(
             "Exposição Net",
             format="%.1f%%"
         ),
+        "exposure_cash_net": st.column_config.NumberColumn(
+            "Cash",
+            format="%.1f%%"
+        ),
+        "exposure_opcao": st.column_config.NumberColumn(
+            "Opção",
+            format="%.1f%%"
+        ),
         "exposure": st.column_config.NumberColumn(
             "Exposição",
+            format="%.1f%%"
+        ),
+        "beta_ajustado": st.column_config.NumberColumn(
+            "Beta",
             format="%.1f%%"
         ),
         "ativo_par": st.column_config.Column(

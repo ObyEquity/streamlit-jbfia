@@ -53,12 +53,15 @@ try:
     cota_d1 = df_pl_1['cota'].values[0]
     
     rent_dia = cota / cota_d1 - 1
+    rent_total = cota-1
     
     pl_fmt = f"R$ {pl:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     rent_fmt = f"{rent_dia:.2%}".replace(".", ",")
+    rent_t_fmt = f"{rent_total:.2%}".replace(".", ",")
     
     st.subheader(f"💰 Patrimônio no dia: {pl_fmt}")
-    st.subheader(f"📈 Rentabilidade no dia: {rent_fmt}")
+    st.subheader(f"📈 Rentabilidade acumulada: {rent_t_fmt}")
+    st.write(f"Rentabilidade do dia: {rent_fmt}")
 
 except:
     st.write("PL e cota aguardando batimento do administrador")
@@ -75,50 +78,95 @@ df_client_setor = df_setor[['subsetor', 'exposure']]
 df_client_setor['exposure'] = df_client_setor['exposure'] * 100
 df_client_setor = df_client_setor.sort_values("exposure", ascending=False)
 
+df_view = df_client.rename(columns = {'codigo_ativo': 'Ativo',
+                                      'ativo_par': 'Ativo Chave',
+                                      'subsetor': 'Setor',
+                                      'exposure': 'Exposição',
+                                      'quantidade_hoje': 'Quantidade',
+                                      'preco_hoje': 'Preço Fechamento',
+                                      'financeiro': 'Financeiro'})
+
+df_view["Financeiro"] = df_view["Financeiro"].map(lambda x: f"R$ {x:,.0f}")
+df_view["Quantidade"] = df_view["Quantidade"].map(lambda x: f"{x:,.0f}")
+df_view["Preço Fechamento"] = df_view["Preço Fechamento"].map(lambda x: f"{x:,.2f}")
+df_view["Exposição"] = df_view["Exposição"].map(lambda x: f"{x:.1f}%")
 
 st.subheader("Exposição por Ativo")
-st.dataframe(
-    df_client,
-    use_container_width=True,
-    hide_index=True,
-    height=650,
-    column_config={
-        "financeiro": st.column_config.NumberColumn(
-            "Financeiro",
-            format="R$ %.0f"
-        ),
-        "quantidade_hoje": st.column_config.NumberColumn(
-            "Quantidade Hoje",
-            format="%.0f"
-        ),
-        "exposure": st.column_config.NumberColumn(
-            "Exposição",
-            format="%.1f%%"
-        ),
-        "ativo_par": st.column_config.Column(
-            "Ativo Chave"),
-        "subsetor": st.column_config.Column(
-            "Setor"),
-        "codigo_ativo": st.column_config.Column(
-            "Ativo"),
-        "preco_hoje": st.column_config.NumberColumn(
-            "Preço Fechamento")
-    }
+
+html_table = df_view.to_html(
+    index=False,
+    classes="custom-table"
 )
 
+st.markdown(
+    """
+    <style>
+    table.custom-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    table.custom-table th {
+        text-align: center;
+        padding: 8px;
+        font-weight: 600;
+        background-color: #f5f5f5;
+    }
+
+    table.custom-table td {
+        text-align: center;
+        padding: 6px;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(html_table, unsafe_allow_html=True)
+
+df_view_setor = df_client_setor.rename(columns={
+    "subsetor": "Setor",
+    "exposure": "Exposição"
+})
+
+df_view_setor["Exposição"] = df_view_setor["Exposição"].map(
+    lambda x: f"{x:.1f}%"
+)
 
 st.subheader("Exposição por Setor")
-st.dataframe(
-    df_client_setor,
-    use_container_width=False,
-    hide_index=True,
-    height=600,
-    column_config={
-        "exposure": st.column_config.NumberColumn(
-            "Exposição",
-            format="%.1f%%"
-        ),
-        "subsetor": st.column_config.Column(
-            "Setor")
-    }
+
+html_table_setor = df_view_setor.to_html(
+    index=False,
+    classes="custom-table setor-table"
 )
+
+st.markdown(
+    """
+    <style>
+    table.custom-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    table.setor-table {
+        width: auto;
+    }
+
+    table.custom-table th {
+        text-align: center;
+        padding: 8px;
+        font-weight: 600;
+        background-color: #f5f5f5;
+    }
+
+    table.custom-table td {
+        text-align: center;
+        padding: 6px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(html_table_setor, unsafe_allow_html=True)
