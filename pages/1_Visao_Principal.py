@@ -11,7 +11,8 @@ from services.queries import (
     get_carteira_excel,
     get_exposicao_ativo_quebra,
     get_exposicao_setor,
-    get_pl_cotas
+    get_pl_cotas,
+    get_hist_medios
 )
 
 # =========================================================
@@ -39,10 +40,16 @@ d_1 = datas[datas.index(data_ref) +1]
 df_ativo = get_exposicao_ativo_quebra(data_ref)
 df_carteira = get_carteira_excel(data_ref)
 df_setor = get_exposicao_setor(data_ref)
+df_medios = get_hist_medios()
+df_medios = df_medios[df_medios['data_referencia'] <= data_ref]
+medios_dia = df = df_medios.sort_values('data_referencia').groupby('codigo_ativo').last().reset_index()
 
 df_table = df_ativo[['codigo_ativo', 'ativo_par', 'subsetor','exposure', 'exposure_net']].merge(df_carteira[['codigo_ativo', 'quantidade_hoje', 'preco_hoje', 'financeiro']], on = 'codigo_ativo', how = 'left')
 df_table = df_table.sort_values("exposure", key=abs, ascending=False)
 
+pl_hist = get_pl_cotas()
+aportes = pl_hist['resgates_aplicacoes'].sum()
+pl_apt = f"R$ {aportes:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 try:
     df_pl = get_pl_cotas(data_ref)
@@ -60,6 +67,7 @@ try:
     rent_t_fmt = f"{rent_total:.2%}".replace(".", ",")
     
     st.subheader(f"💰 Patrimônio no dia: {pl_fmt}")
+    st.write(f"Patrimônio aplicado: {pl_apt}")
     st.subheader(f"📈 Rentabilidade acumulada: {rent_t_fmt}")
     st.write(f"Rentabilidade do dia: {rent_fmt}")
 
@@ -68,12 +76,15 @@ except:
     fin = df_carteira['financeiro'].sum()
     pl_fmt = f"R$ {fin:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     st.write(f"Prévia de patrimônio (não oficial): {pl_fmt}")
-
+    st.write(f"Patrimônio aplicado: {pl_apt}")
 
 
 
 df_client = df_table[df_table['exposure'] != 0].drop(columns = 'exposure_net')
 df_client["exposure"] = df_client["exposure"] * 100
+df_client = df_client.merge(medios_dia[['codigo_ativo','preco_medio']], on = 'codigo_ativo', how = 'left')
+df_client['% vs médio'] = (df_client['preco_hoje'] / df_client['preco_medio'] - 1)*100
+
 df_client_setor = df_setor[['subsetor', 'exposure']]
 df_client_setor['exposure'] = df_client_setor['exposure'] * 100
 df_client_setor = df_client_setor.sort_values("exposure", ascending=False)
@@ -84,12 +95,15 @@ df_view = df_client.rename(columns = {'codigo_ativo': 'Ativo',
                                       'exposure': 'Exposição',
                                       'quantidade_hoje': 'Quantidade',
                                       'preco_hoje': 'Preço Fechamento',
-                                      'financeiro': 'Financeiro'})
+                                      'financeiro': 'Financeiro',
+                                      'preco_medio': 'Preço Médio'})
 
 df_view["Financeiro"] = df_view["Financeiro"].map(lambda x: f"R$ {x:,.0f}")
 df_view["Quantidade"] = df_view["Quantidade"].map(lambda x: f"{x:,.0f}")
 df_view["Preço Fechamento"] = df_view["Preço Fechamento"].map(lambda x: f"{x:,.2f}")
 df_view["Exposição"] = df_view["Exposição"].map(lambda x: f"{x:.1f}%")
+df_view["Preço Médio"] = df_view["Preço Médio"].map(lambda x: f"{x:,.2f}")
+df_view["% vs médio"] = df_view["% vs médio"].map(lambda x: f"{x:.1f}%")
 
 st.subheader("Exposição por Ativo")
 

@@ -5,8 +5,8 @@ Created on Thu Jan 15 11:48:51 2026
 @author: Ivan
 """
 import pandas as pd
-import pandas as pd
 from services.supabase_client import get_supabase
+fundo = 'JB'
 
 def get_pl_cotas(data_referencia = None):
     supabase = get_supabase()
@@ -22,8 +22,10 @@ def get_pl_cotas(data_referencia = None):
         query = query.eq("data_referencia", data_referencia)
 
     response = query.execute()
+    df = pd.DataFrame(response.data)
+    df = df[df['fundo'] == fundo]
 
-    return pd.DataFrame(response.data)
+    return df
 
 
 def get_exposicao_ativo(data_referencia = None):
@@ -74,8 +76,10 @@ def get_exposicao_ativo_quebra(data_referencia = None):
         query = query.eq("data_referencia", data_referencia)
 
     response = query.execute()
+    df = pd.DataFrame(response.data)
+    df = df[df['fundo'] == fundo]
 
-    return pd.DataFrame(response.data)
+    return df
 
 def get_datas_disponiveis():
     supabase = get_supabase()
@@ -107,8 +111,10 @@ def get_carteira_excel(data_referencia = None):
         query = query.eq("data_referencia", data_referencia)
 
     response = query.execute()
+    df = pd.DataFrame(response.data)
+    df = df[df['fundo'] == fundo]
 
-    return pd.DataFrame(response.data)
+    return df
 
 def get_risk_metrics(data_referencia = None):
     supabase = get_supabase()
@@ -124,5 +130,26 @@ def get_risk_metrics(data_referencia = None):
         query = query.eq("data_referencia", data_referencia)
 
     response = query.execute()
+    df = pd.DataFrame(response.data)
+    df = df[df['fundo'] == fundo]
 
-    return pd.DataFrame(response.data)
+    return df
+
+def get_hist_medios(data_referencia = None):
+    supabase = get_supabase()
+
+    query = (
+        supabase
+        .schema("exclusivos")
+        .table("db_preco_medio_calc")
+        .select("*")
+    )
+
+    if data_referencia:
+        query = query.eq("data_referencia", data_referencia)
+
+    response = query.execute()
+    df = pd.DataFrame(response.data)
+    df = df[df['fundo'] == fundo]
+
+    return df
