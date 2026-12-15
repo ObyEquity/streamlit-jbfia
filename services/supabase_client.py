@@ -3,16 +3,30 @@ import streamlit as st
 from supabase import create_client
 
 
-@st.cache_resource(ttl=3000)  # recria e re-loga a cada 50 min (token do Supabase dura 1h)
-def get_supabase():
-    url = st.secrets["supabase"]["url"]
-    key = st.secrets["supabase"]["key"]                 # chave publica (anon/publishable)
-    email = st.secrets["supabase"]["dash_email"]        # usuario de servico do app JB
-    senha = st.secrets["supabase"]["dash_password"]
+def _login(client):
+    cfg = st.secrets["supabase"]
+    client.auth.sign_in_with_password({"email": cfg["dash_email"], "password": cfg["dash_password"]})
 
-    if not url or not key or not email or not senha:
+
+@st.cache_resource
+def _client():
+    cfg = st.secrets["supabase"]
+    if not cfg.get("url") or not cfg.get("key") or not cfg.get("dash_email") or not cfg.get("dash_password"):
         raise RuntimeError("Credenciais do Supabase não configuradas")
+    client = create_client(cfg["url"], cfg["key"])   # chave publica (anon/publishable)
+    _login(client)
+    return client
 
-    client = create_client(url, key)
-    client.auth.sign_in_with_password({"email": email, "password": senha})
+
+def get_supabase():
+    """Retorna o cliente logado como usuario de servico do app JB.
+    A cada chamada confere a sessao: se expirou ou caiu, faz login de novo
+    (sem isso, o cliente volta a consultar como 'anon' e o RLS devolve vazio)."""
+    client = _client()
+    try:
+        sessao = client.auth.get_session()   # renova o token se estiver vencido
+    except Exception:
+        sessao = None
+    if sessao is None:
+        _login(client)
     return client
